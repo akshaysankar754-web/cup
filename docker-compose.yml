@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # MySQL Database Container
+  mysql-db:
+    image: mysql:8.0
+    container_name: worldcup-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: WorldCupDb
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  # .NET Backend API Container
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: worldcup-backend
+    restart: always
+    environment:
+      # We override the connection string to point to the MySQL container instead of localhost
+      - ConnectionStrings__DefaultConnection=Server=mysql-db;Port=3306;Database=WorldCupDb;User=root;Password=root;
+      - ASPNETCORE_ENVIRONMENT=Development
+    ports:
+      - "5084:8080" # Map the host's 5084 port to the container's 8080 port
+    depends_on:
+      - mysql-db
+
+  # Angular Frontend Container
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    container_name: worldcup-frontend
+    restart: always
+    ports:
+      - "4204:80" # Map the host's 4204 port to Nginx's port 80
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
